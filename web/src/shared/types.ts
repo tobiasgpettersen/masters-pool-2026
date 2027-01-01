@@ -51,6 +51,13 @@ export interface Entry {
   bonus: string;
   /** Predicted winning score, in strokes. Breaks ties. */
   winning: number;
+  /**
+   * Points the official results sheet added or took away from what the rules give. Applied at the final.
+   * Set (even to 0) only for a season with a published sheet, where entries level on points also share a place.
+   */
+  sheet?: number;
+  /** A place typed into the sheet by hand, which keeps the entry apart from others level on points. */
+  sheetRank?: number;
 }
 
 export interface SeasonData {

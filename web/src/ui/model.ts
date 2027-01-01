@@ -49,7 +49,8 @@ export function rankHistory(snap: Snapshot, entries: Entry[], ids: string[]): { 
 export const place = (rank: number, tied: boolean) => `${tied ? "T" : ""}${rank}`;
 export const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : "0");
 export const par = (n: number) => formatToPar(n).replace("-", "\u2212");
-export const money = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+/** Whole dollars, with cents only when a split prize needs them. */
+export const money = (n: number) => "$" + n.toLocaleString("en-US", Number.isInteger(n) ? {} : { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const percent = (x: number) => (x <= 0 ? "0%" : x < 0.001 ? "<0.1%" : x < 0.1 ? `${(x * 100).toFixed(1)}%` : x > 0.99 && x < 1 ? ">99%" : `${Math.round(x * 100)}%`);
 export const surname = (n: string) => n.replace(/^(\S+)\s+/, "");
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;

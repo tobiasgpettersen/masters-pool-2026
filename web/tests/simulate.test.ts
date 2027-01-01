@@ -7,7 +7,7 @@ import { simulate } from "../src/shared/simulate";
 import { fakeTournament } from "../src/server/mock";
 import type { Entry } from "../src/shared/types";
 
-const names = Object.keys(data.salaries), entries = data.entries as Entry[];
+const names = Object.keys(data.salaries), entries = (data.entries as Entry[]).map(({ sheet, sheetRank, ...e }): Entry => e);
 const full = fakeTournament(names, 3);
 const sim = (m: number, runs: number, mine: string[] = []) => simulate(rewind(full, HOLE_PARS, clockHoles(full, m)), entries, data.salaries, data.bonusPlayers, mine, runs);
 
@@ -20,7 +20,7 @@ it("probabilities add up at every stage", () => {
 });
 it("agrees exactly with the scoreboard once the tournament is over", () => {
   const r = simulate(full, entries, data.salaries, data.bonusPlayers, []);
-  for (const e of scorePool(scoreField(full), entries)) expect(Math.floor(r.odds[e.entry.id].payout + 1e-9)).toBe(e.payout);
+  for (const e of scorePool(scoreField(full), entries)) expect(Math.floor(r.odds[e.entry.id].payout * 100 + 1e-6) / 100).toBe(e.payout);
 });
 it("roots for your own golfers", () => {
   const t0 = performance.now();
