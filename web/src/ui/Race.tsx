@@ -9,7 +9,7 @@ const T = 14, B = 30;
 /** Pool rank through the week, log scale so the top of the standings gets the room. */
 export function Race({ snap, data, ids }: { snap: Snapshot; data: SeasonData; ids: string[] }) {
   const roomy = useMedia("(min-width: 760px)");
-  const [W, H, L, R] = roomy ? [720, 300, 44, 150] : [370, 270, 34, 112];
+  const [W, H, L, R] = roomy ? [720, 300, 44, 150] : [370, 270, 34, 132];
   const shown = ids.slice(0, 6);
   const { holes, ranks } = useMemo(() => rankHistory(snap, data.entries, shown), [snap, data, shown.join()]); // eslint-disable-line
   const [at, setAt] = useState<number | null>(null);
