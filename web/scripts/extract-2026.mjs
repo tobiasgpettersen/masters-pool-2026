@@ -6,8 +6,8 @@ const pick = (re) => html.findIndex((l) => re.test(l));
 const src = html.slice(pick(/^const ENTRIES/), pick(/^function getPositionPayout/)).join("\n");
 const d = vm.runInNewContext(src + "\n;({ENTRIES,BONUS:[...BONUS_PLAYERS],FIELD_SALARIES,NAME_ALIASES,PAYOUTS})");
 const file = new URL("../src/data/2026.json", import.meta.url);
-// Differences from the official results sheet are not in the old page, so carry them over.
-const sheet = new Map(JSON.parse(readFileSync(file, "utf8")).entries.map((e) => [e.id, { sheet: e.sheet, sheetRank: e.sheetRank }]));
+// Names and differences from the official results sheet are not in the old page, so carry them over.
+const sheet = new Map(JSON.parse(readFileSync(file, "utf8")).entries.map((e) => [e.id, { name: e.name, sheet: e.sheet, sheetRank: e.sheetRank }]));
 const seen = new Map();
 const id = (n) => { let h = 2166136261; for (const c of n.toLowerCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   let s = h.toString(36).slice(-5); while (seen.has(s)) s += "x"; seen.set(s, 1); return s; };
