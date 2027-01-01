@@ -163,7 +163,7 @@ export function scorePool(field: FieldState, entries: Entry[]): ScoredEntry[] {
   };
   const scored: ScoredEntry[] = entries.map((entry) => {
     const picks = [...entry.picks.map((n) => pick(n, false)), pick(entry.bonus, true)];
-    return { entry, picks, points: picks.reduce((s, p) => s + p.total, 0), rank: 0, tied: false, payout: 0 };
+    return { entry, picks, points: picks.reduce((s, p) => s + p.total, field.complete ? entry.sheet ?? 0 : 0), rank: 0, tied: false, payout: 0 };
   });
   scored.sort((a, b) => b.points - a.points || miss(a) - miss(b));
   rankSorted(scored, (a, b) => a.points === b.points && miss(a) === miss(b), (e, rank, tied) => { e.rank = rank; e.tied = tied; });
@@ -174,6 +174,10 @@ export function scorePool(field: FieldState, entries: Entry[]): ScoredEntry[] {
     while (j < scored.length && scored[j].rank === scored[i].rank) pot += payoutFor(++j);
     for (let k = i; k < j; k++) scored[k].payout = Math.floor((pot * 100) / (j - i)) / 100;
     i = j;
+  }
+  // The prediction still decided the prizes above, but the sheet lists equal points as tied.
+  if (field.complete && entries.some((e) => e.sheet !== undefined)) {
+    rankSorted(scored, (a, b) => a.points === b.points && a.entry.sheetRank === b.entry.sheetRank, (e, rank, tied) => { e.rank = rank; e.tied = tied; });
   }
   return scored;
 }

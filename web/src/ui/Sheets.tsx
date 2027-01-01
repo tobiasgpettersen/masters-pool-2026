@@ -84,6 +84,7 @@ export function EntrySheet({ e, model, odds, following, toggle, onClose, onStory
       {roundsDone(model.field) > 0 && <button className="btn" onClick={() => onStory("recap")}>Recap</button>}{" "}
       <button className="btn" onClick={() => onStory("bouquet")}>Bouquet</button>
       <ul className="picks">{e.picks.map((p) => <PickRow key={p.name} p={p} model={model} live={!final} />)}</ul>
+      {final && !!e.entry.sheet && <p className="quiet">The total includes {signed(e.entry.sheet)} to match the official results.</p>}
       <RootFor id={e.entry.id} odds={odds} model={model} />
       {rivals.length > 1 && <label className="field">Compare with <select value={vs} onChange={(x) => setVs(x.target.value)}>{rivals.map((x) => <option key={x.entry.id} value={x.entry.id}>{x.entry.name}</option>)}</select></label>}
       {rival && <Versus a={e} b={rival} />}

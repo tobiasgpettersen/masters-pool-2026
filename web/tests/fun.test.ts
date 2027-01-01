@@ -8,7 +8,7 @@ import { clockHoles } from "../src/shared/replay";
 import { fakeTournament } from "../src/server/mock";
 import type { Entry } from "../src/shared/types";
 
-const entries = (data.entries as Entry[]).slice(0, 61); // odd on purpose
+const entries = (data.entries as Entry[]).slice(0, 61).map(({ sheet, sheetRank, ...e }): Entry => e); // odd on purpose
 const full = fakeTournament(Object.keys(data.salaries), 3);
 const at = (m: number) => { const snap = rewind(full, HOLE_PARS, clockHoles(full, m)), field = scoreField(snap); return { snap, field, pool: scorePool(field, entries) }; };
 const final = { field: scoreField(full), pool: scorePool(scoreField(full), entries) };

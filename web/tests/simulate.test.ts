@@ -7,7 +7,7 @@ import { simulate } from "../src/shared/simulate";
 import { fakeTournament } from "../src/server/mock";
 import type { Entry } from "../src/shared/types";
 
-const names = Object.keys(data.salaries), entries = data.entries as Entry[];
+const names = Object.keys(data.salaries), entries = (data.entries as Entry[]).map(({ sheet, sheetRank, ...e }): Entry => e);
 const full = fakeTournament(names, 3);
 const sim = (m: number, runs: number, mine: string[] = []) => simulate(rewind(full, HOLE_PARS, clockHoles(full, m)), entries, data.salaries, data.bonusPlayers, mine, runs);
 

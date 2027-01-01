@@ -160,7 +160,7 @@ export function RulesView({ year, entries }: { year: number; entries: number }) 
       <h3>Scoring</h3><p>Each stroke under par earns points and each stroke over par costs the same: 1 point in round one, 2 in round two, 3 in round three and 4 in round four. Your bonus player can never cost you points in a round.</p>
       <h3>Bonuses</h3><p>Leading the tournament after round one, two or three is worth 5 points, and co-leaders all get it. Finishing places pay 15 for the win, 10 for 2nd to 5th, 7 for 6th to 10th, 5 for 11th to 20th and 2 for 21st to 30th. During the last round these count as if play ended now.</p>
       <h3>Missed cuts and withdrawals</h3><p>A golfer who misses the cut, withdraws after starting or is disqualified takes the highest score of the day for each round he does not play.</p>
-      <h3>Ties</h3><p>Ties are broken by the closest prediction of the winning score. Entries still level split the prizes for the places they cover.</p>
+      <h3>Ties</h3><p>Ties are broken by the closest prediction of the winning score. Entries still level split the prizes for the places they cover.{year === 2026 && " The final 2026 standings follow the official results: entries level on points share a place, and the prediction only decided the prizes."}</p>
       <h3>Prizes{entries ? ` for ${entries} entries` : ""}</h3>
       <table className="golfers prizes"><tbody>{PAYOUTS.map(([a, b, d]) => <tr key={a}><th scope="row" className="l">{a === b ? a : `${a} to ${b}`}</th><td>{money(d)}</td></tr>)}</tbody></table>
     </section>

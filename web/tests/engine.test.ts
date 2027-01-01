@@ -11,7 +11,7 @@ import { legacyScores, toEspn } from "./legacy";
 import type { Entry, Snapshot } from "../src/shared/types";
 
 const names = Object.keys(data.salaries);
-const entries = data.entries as Entry[];
+const entries = (data.entries as Entry[]).map(({ sheet, sheetRank, ...e }): Entry => e);
 const at = (full: Snapshot, minute: number) => rewind(full, HOLE_PARS, clockHoles(full, minute));
 // The 2026 site dropped the cents from split prizes.
 const ours = (s: Snapshot) => scorePool(scoreField(s), entries).map((e) => ({ name: e.entry.name.trim(), points: e.points, rank: e.rank, payout: Math.floor(e.payout) }));
