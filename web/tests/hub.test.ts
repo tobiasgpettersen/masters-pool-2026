@@ -57,3 +57,16 @@ it("takes the feed that is ahead, and survives either one failing", async () => 
   await vi.advanceTimersByTimeAsync(31_000);
   expect((await src.read()).winnerId).toBeTruthy();
 });
+
+it("gives a returning viewer the scores even when nothing changed while the room was empty", async () => {
+  const hub = new Hub({ read: async () => at(300) });
+  const first: string[] = [], second: string[] = [];
+  const leave = hub.join((m) => first.push(m.type));
+  await vi.advanceTimersByTimeAsync(4_000);
+  leave();
+  await vi.advanceTimersByTimeAsync(121_000);
+  hub.join((m) => second.push(m.type))
+  await vi.advanceTimersByTimeAsync(4_000);
+  expect(first).toEqual(["snapshot", "tick"]);
+  expect(second).toEqual(["snapshot", "tick"]);
+});

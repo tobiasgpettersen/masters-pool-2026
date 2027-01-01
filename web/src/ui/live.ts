@@ -6,6 +6,7 @@ export type Link = "connecting" | "live" | "backup" | "offline";
 export interface Live { snapshot: Snapshot | null; events: HoleEvent[]; link: Link; checkedAt: number }
 
 const SILENCE_MS = 75_000; // the server speaks at least once a minute
+const FIRST_WORD_MS = 12_000; // a new stream should speak almost at once; some proxies hold it back
 const BACKUP_MS = 5_000;
 
 /** Holds a stream open, patches state as changes arrive, and polls if the stream cannot be kept. */
@@ -15,12 +16,11 @@ export function useLive(year: number, enabled: boolean): Live {
 
   useEffect(() => {
     if (!enabled) return;
-    let es: EventSource | null = null, dead = false, fails = 0, heard = Date.now();
+    let es: EventSource | null = null, dead = false, fails = 0, heard = Date.now(), spoke = false;
     let backup: ReturnType<typeof setInterval> | undefined, retry: ReturnType<typeof setTimeout> | undefined;
     let hide: ReturnType<typeof setTimeout> | undefined;
 
     const take = (m: Message, link: Link) => {
-      heard = Date.now();
       setLive((was) => {
         switch (m.type) {
           case "snapshot": return { snapshot: m.snapshot, events: m.events.length ? m.events : was.events, link, checkedAt: m.checkedAt };
@@ -34,9 +34,11 @@ export function useLive(year: number, enabled: boolean): Live {
     };
     const open = () => {
       if (dead || es) return;
+      heard = Date.now(); spoke = false;
       es = new EventSource(`/api/stream?season=${year}`);
       es.onmessage = (ev) => {
         const m = JSON.parse(ev.data) as Message;
+        heard = Date.now(); spoke = true;
         // A gap means we missed a change: reconnect for a fresh snapshot rather than patch a hole.
         if (m.type === "delta" && m.seq !== seq.current + 1) { shut(); open(); return; }
         seq.current = m.seq;
@@ -58,7 +60,11 @@ export function useLive(year: number, enabled: boolean): Live {
     const startBackup = () => { if (!backup) { backup = setInterval(pull, BACKUP_MS); void pull(); } };
     const stopBackup = () => { clearInterval(backup); backup = undefined; };
 
-    const watchdog = setInterval(() => { if (es && Date.now() - heard > SILENCE_MS) { heard = Date.now(); shut(); open(); } }, 10_000);
+    const watchdog = setInterval(() => {
+      // Silence counts as a failure: poll while we keep trying for a stream that works.
+      if (!es || Date.now() - heard < (spoke || fails ? SILENCE_MS : FIRST_WORD_MS)) return;
+      fails++; startBackup(); shut(); open();
+    }, 4_000);
     const onVisible = () => {
       clearTimeout(hide);
       if (document.hidden) hide = setTimeout(() => { clearTimeout(retry); shut(); stopBackup(); }, 60_000);

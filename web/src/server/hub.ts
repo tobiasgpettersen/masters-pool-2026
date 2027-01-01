@@ -11,7 +11,8 @@ const KEEP_EVENTS = 120;
 const roster = (s: Snapshot) => s.players.map((p) => p.id).sort().join();
 
 export class Hub {
-  private clients = new Set<(m: Message) => void>();
+  /** Each viewer, and whether they hold a snapshot that changes can be applied to. */
+  private clients = new Map<(m: Message) => void, boolean>();
   private snapshot: Snapshot | null = null;
   private events: HoleEvent[] = [];
   private seq = 0;
@@ -22,8 +23,9 @@ export class Hub {
   constructor(private source: Source, private liveMs = LIVE_MS) {}
 
   join(send: (m: Message) => void): () => void {
-    this.clients.add(send);
-    if (this.snapshot && Date.now() - this.checkedAt < IDLE_MS * 2) send(this.full(this.snapshot));
+    const fresh = this.snapshot && Date.now() - this.checkedAt < IDLE_MS * 2 ? this.snapshot : null;
+    this.clients.set(send, !!fresh); // otherwise the next poll brings them up to date
+    if (fresh) send(this.full(fresh));
     if (!this.timer && !this.polling) void this.poll();
     return () => {
       this.clients.delete(send);
@@ -34,7 +36,12 @@ export class Hub {
   private full(snapshot: Snapshot): Message {
     return { type: "snapshot", seq: this.seq, checkedAt: this.checkedAt, snapshot, events: this.events };
   }
-  private broadcast(m: Message) { for (const send of this.clients) send(m); }
+  private broadcast(m: Message) {
+    for (const [send, ready] of this.clients) {
+      if (ready || m.type === "stale" || !this.snapshot) send(m);
+      else { send(this.full(this.snapshot)); this.clients.set(send, true); }
+    }
+  }
 
   private interval(): number {
     const s = this.snapshot;
