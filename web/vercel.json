@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "fluid": true,
+  "functions": {
+    "api/stream.ts": { "maxDuration": 800 },
+    "api/snapshot.ts": { "maxDuration": 30 },
+    "api/health.ts": { "maxDuration": 30 }
+  }
+}
