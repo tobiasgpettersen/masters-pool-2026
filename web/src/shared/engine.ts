@@ -172,7 +172,7 @@ export function scorePool(field: FieldState, entries: Entry[]): ScoredEntry[] {
   for (let i = 0; i < scored.length; ) {
     let j = i, pot = 0;
     while (j < scored.length && scored[j].rank === scored[i].rank) pot += payoutFor(++j);
-    for (let k = i; k < j; k++) scored[k].payout = Math.floor(pot / (j - i));
+    for (let k = i; k < j; k++) scored[k].payout = Math.floor((pot * 100) / (j - i)) / 100;
     i = j;
   }
   return scored;

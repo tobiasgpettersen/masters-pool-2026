@@ -146,7 +146,7 @@ export function OddsView({ model, odds, following, onEntry }: { model: Model; od
       <ol className="bars">{champs.map(({ g, p }) => <li key={g.player.id}><span>{surname(g.player.name)}</span><i style={{ width: `${(p / top) * 100}%` }} /><b>{percent(p)}</b></li>)}</ol>
       <h3>To win the pool</h3>
       <div className="scroll"><table className="golfers"><thead><tr><th scope="col" className="l">Entry</th><th scope="col">Now</th><th scope="col">Win</th><th scope="col">Top 5</th><th scope="col">Cash</th><th scope="col">Average prize</th></tr></thead>
-        <tbody>{list.map((e) => { const o = odds.odds[e.entry.id]; return <tr key={e.entry.id} className={mine.has(e.entry.id) ? "mine" : ""} onClick={() => onEntry(e.entry.id)}><th scope="row" className="l"><button>{e.entry.name}</button></th><td>{place(e.rank, e.tied)}</td><td>{percent(o.win)}</td><td>{percent(o.top5)}</td><td>{percent(o.money)}</td><td>{money(o.payout)}</td></tr>; })}</tbody></table></div>
+        <tbody>{list.map((e) => { const o = odds.odds[e.entry.id]; return <tr key={e.entry.id} className={mine.has(e.entry.id) ? "mine" : ""} onClick={() => onEntry(e.entry.id)}><th scope="row" className="l"><button>{e.entry.name}</button></th><td>{place(e.rank, e.tied)}</td><td>{percent(o.win)}</td><td>{percent(o.top5)}</td><td>{percent(o.money)}</td><td>{money(Math.round(o.payout))}</td></tr>; })}</tbody></table></div>
     </section>
   );
 }

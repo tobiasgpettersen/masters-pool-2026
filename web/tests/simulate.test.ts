@@ -20,7 +20,7 @@ it("probabilities add up at every stage", () => {
 });
 it("agrees exactly with the scoreboard once the tournament is over", () => {
   const r = simulate(full, entries, data.salaries, data.bonusPlayers, []);
-  for (const e of scorePool(scoreField(full), entries)) expect(Math.floor(r.odds[e.entry.id].payout + 1e-9)).toBe(e.payout);
+  for (const e of scorePool(scoreField(full), entries)) expect(Math.floor(r.odds[e.entry.id].payout * 100 + 1e-6) / 100).toBe(e.payout);
 });
 it("roots for your own golfers", () => {
   const t0 = performance.now();

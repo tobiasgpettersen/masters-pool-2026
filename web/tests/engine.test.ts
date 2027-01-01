@@ -13,7 +13,8 @@ import type { Entry, Snapshot } from "../src/shared/types";
 const names = Object.keys(data.salaries);
 const entries = data.entries as Entry[];
 const at = (full: Snapshot, minute: number) => rewind(full, HOLE_PARS, clockHoles(full, minute));
-const ours = (s: Snapshot) => scorePool(scoreField(s), entries).map((e) => ({ name: e.entry.name.trim(), points: e.points, rank: e.rank, payout: e.payout }));
+// The 2026 site dropped the cents from split prizes.
+const ours = (s: Snapshot) => scorePool(scoreField(s), entries).map((e) => ({ name: e.entry.name.trim(), points: e.points, rank: e.rank, payout: Math.floor(e.payout) }));
 const byName = (l: { name: string }[]) => [...l].map((e) => ({ ...e, name: e.name.trim() })).sort((a, b) => a.name.localeCompare(b.name));
 
 describe("matches the 2026 site", () => {
