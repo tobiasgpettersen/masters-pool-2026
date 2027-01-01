@@ -11,6 +11,16 @@ Live pool site. Runs on Vercel with this folder (`web`) as the project root. The
 
 Both feeds are public but undocumented, so they can change without notice. Parsers live in `src/server/feeds.ts` and reject anything that looks wrong.
 
+## Screens
+
+- **Course** is the home screen: your golfers on the hole they are playing, and a roar sized by how much of the pool a score helps. `src/shared/fun.ts` holds the thresholds.
+- **Recap** and **Bouquet** open from the Course screen or any entry. A recap exists for each finished round.
+- **Jacket** shows who has led the pool, the daily crystal and the final-round pairings. Hole-by-hole history counts every golfer as playing each hole together, because the feeds do not say when a hole was played.
+- Add `&tv=1` to the address for the clubhouse screen, which fills a TV and keeps it awake.
+- Page colors follow the time of day in Augusta (`src/shared/light.ts`).
+
+The course map is traced from OpenStreetMap (ODbL). Keep the credit in the footer.
+
 ## Commands
 
 - `npm run dev` runs the site against the real feeds.

@@ -1,5 +1,6 @@
 import { formatToPar, HOLE_NAMES, HOLE_PARS } from "../shared/course";
 import { MULTIPLIERS, scoreField, scorePool, rewind, type FieldState, type GolferState, type ScoredEntry } from "../shared/engine";
+import { roundStart } from "../shared/fun";
 import { nameKey } from "../shared/names";
 import type { Entry, HoleEvent, SeasonData, Snapshot } from "../shared/types";
 
@@ -10,8 +11,6 @@ export interface Model {
   owners: Map<string, { entry: ScoredEntry; bonus: boolean }[]>;
   golfers: GolferState[];
 }
-
-const roundStart = (snap: Snapshot, round: number) => rewind(snap, HOLE_PARS, (p) => Math.min((round - 1) * 18, p.thru.reduce((a, b) => a + b, 0) + (p.status === "active" ? 0 : 72)));
 
 export function buildModel(snap: Snapshot, data: SeasonData): Model {
   const field = scoreField(snap);

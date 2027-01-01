@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { nameKey } from "../shared/names";
+import { roundsDone } from "../shared/fun";
 import type { SimResult } from "../shared/simulate";
 import type { SeasonData } from "../shared/types";
 import type { ScoredEntry, ScoredPick } from "../shared/engine";
 import { golferStatus, money, par, percent, place, plural, signed, type Model } from "./model";
-import { Scorecard, Sheet, tone } from "./parts";
+import { Scorecard, Sheet, Slat, tone } from "./parts";
 
 function PickRow({ p, model, live }: { p: ScoredPick; model: Model; live: boolean }) {
   const [open, setOpen] = useState(false);
@@ -19,7 +20,7 @@ function PickRow({ p, model, live }: { p: ScoredPick; model: Model; live: boolea
         <span className="pick-name">{p.name}{p.bonus && <em>Bonus pick</em>}</span>
         <span className={g ? tone(g.total) : ""}>{g ? par(g.total) : ""}</span>
         <span className="quiet">{g ? golferStatus(g, model.field.round) : "Not in field"}</span>
-        <strong>{signed(p.total)}</strong>
+        <Slat value={signed(p.total)} />
       </button>
       <p className="notes">{notes.join(", ") || "No points yet"}</p>
       {open && g && <Scorecard g={g} />}
@@ -62,7 +63,7 @@ function Versus({ a, b }: { a: ScoredEntry; b: ScoredEntry }) {
   );
 }
 
-export function EntrySheet({ e, model, odds, following, toggle, onClose }: { e: ScoredEntry; model: Model; odds: SimResult | null; following: string[]; toggle: (id: string) => void; onClose: () => void }) {
+export function EntrySheet({ e, model, odds, following, toggle, onClose, onStory }: { e: ScoredEntry; model: Model; odds: SimResult | null; following: string[]; toggle: (id: string) => void; onClose: () => void; onStory: (kind: "recap" | "bouquet") => void }) {
   const o = odds?.odds[e.entry.id];
   const on = following.includes(e.entry.id);
   const rivals = following.filter((x) => x !== e.entry.id).map((x) => model.byId.get(x)).filter((x) => !!x);
@@ -79,7 +80,9 @@ export function EntrySheet({ e, model, odds, following, toggle, onClose }: { e: 
         {o && !final && <div><strong>{percent(o.win)}</strong><span>chance of winning</span></div>}
       </div>
       <p className="quiet">Predicted winning score: {e.entry.winning}{model.field.winningStrokes ? `. Actual: ${model.field.winningStrokes}` : ""}</p>
-      <button className={on ? "btn" : "btn primary"} aria-pressed={on} onClick={() => toggle(e.entry.id)}>{on ? "Following" : "Follow"}</button>
+      <button className={on ? "btn" : "btn primary"} aria-pressed={on} onClick={() => toggle(e.entry.id)}>{on ? "Following" : "Follow"}</button>{" "}
+      {roundsDone(model.field) > 0 && <button className="btn" onClick={() => onStory("recap")}>Recap</button>}{" "}
+      <button className="btn" onClick={() => onStory("bouquet")}>Bouquet</button>
       <ul className="picks">{e.picks.map((p) => <PickRow key={p.name} p={p} model={model} live={!final} />)}</ul>
       <RootFor id={e.entry.id} odds={odds} model={model} />
       {rivals.length > 1 && <label className="field">Compare with <select value={vs} onChange={(x) => setVs(x.target.value)}>{rivals.map((x) => <option key={x.entry.id} value={x.entry.id}>{x.entry.name}</option>)}</select></label>}
