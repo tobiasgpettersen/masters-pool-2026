@@ -60,7 +60,7 @@ export function parseEspn(data: Json, season: Season): Snapshot | null {
       return Math.min(18, Math.max(detail, period === i + 1 ? through : 0));
     });
     return {
-      id: String(c.id ?? c.athlete?.id ?? nameKey(c.athlete?.displayName ?? "")),
+      id: nameKey(c.athlete?.displayName ?? ""), // same id from either feed, so switching is seamless
       name: c.athlete?.displayName ?? "",
       country: c.athlete?.flag?.alt,
       status: statusOf(`${c.status?.type?.description ?? ""}`),
@@ -71,7 +71,7 @@ export function parseEspn(data: Json, season: Season): Snapshot | null {
   });
   const named = comp.competitors.find((c: Json) => c.winner === true) ??
     (phase === "final" ? comp.competitors.find((c: Json) => num(c.order) === 1 || num(c.sortOrder) === 1) : undefined);
-  return { eventId: String(event.id), eventName: event.name ?? "Masters Tournament", phase, source: "ESPN", winnerId: named ? String(named.id) : undefined, players };
+  return { eventId: `masters-${season.year}`, eventName: event.name ?? "Masters Tournament", phase, source: "ESPN", winnerId: named ? nameKey(named.athlete?.displayName ?? "") : undefined, players };
 }
 
 /** The tournament's own scoreboard feed. */
@@ -79,6 +79,7 @@ export function parseMasters(data: Json, season: Season): Snapshot | null {
   const d = data?.data ?? data;
   const list: Json[] = Array.isArray(d?.player) ? d.player : [];
   if (list.length < 50) return null;
+  const fullName = (p: Json): string => p.full_name ?? [p.first_name, p.last_name].filter(Boolean).join(" ");
   const players: Player[] = list.map((p): Player => {
     const holes = quad((i) => {
       const s: Json[] = p[`round${i + 1}`]?.scores ?? [];
@@ -86,8 +87,8 @@ export function parseMasters(data: Json, season: Season): Snapshot | null {
     });
     const thru = quad((i) => 18 - (holes[i].match(/\./g)?.length ?? 0));
     return {
-      id: String(p.id),
-      name: p.full_name ?? [p.first_name, p.last_name].filter(Boolean).join(" "),
+      id: nameKey(fullName(p)),
+      name: fullName(p),
       country: p.countryName,
       status: statusOf(String(p.status ?? p.pos ?? "")) === "active" ? statusOf(String(p.pos ?? "")) : statusOf(String(p.status ?? p.pos)),
       holes, thru,
@@ -98,14 +99,14 @@ export function parseMasters(data: Json, season: Season): Snapshot | null {
   const played = players.reduce((n, p) => n + p.thru.reduce((a, b) => a + b, 0), 0);
   const phase: Phase = /final|official/i.test(String(d.statusRound ?? "")) && players.some((p) => p.thru[3] === 18) ? "final" : played ? "live" : "pre";
   const ones = list.filter((p) => String(p.pos) === "1");
-  return { eventId: `masters-${season.year}`, eventName: "Masters Tournament", phase, source: "Masters.com", winnerId: phase === "final" && ones.length === 1 ? String(ones[0].id) : undefined, players };
+  return { eventId: `masters-${season.year}`, eventName: "Masters Tournament", phase, source: "Masters.com", winnerId: phase === "final" && ones.length === 1 ? nameKey(fullName(ones[0])) : undefined, players };
 }
 
 
 export const espnUrls = (s: Season): string[] => [
   `https://site.api.espn.com/apis/site/v2/sports/golf/pga/scoreboard?dates=${s.start}-${s.end}`,
-  ...(s.espnId ? [`https://site.api.espn.com/apis/site/v2/sports/golf/pga/scoreboard?tournamentId=${s.espnId}`,
-    `https://site.api.espn.com/apis/site/v2/sports/golf/leaderboard?event=${s.espnId}`] : []),
+  // Thinner than the scoreboard, but better than nothing. Avoid ?tournamentId=, which returns this week's event.
+  ...(s.espnId ? [`https://site.api.espn.com/apis/site/v2/sports/golf/leaderboard?event=${s.espnId}`] : []),
 ];
 export const mastersUrl = (s: Season): string => `https://www.masters.com/en_US/scores/feeds/${s.year}/scores.json`;
 

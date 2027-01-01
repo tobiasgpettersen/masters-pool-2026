@@ -8,6 +8,8 @@ import { makeSource, type Source } from "./source.js";
 const LIVE_MS = 3_000, QUIET_MS = 15_000, IDLE_MS = 60_000;
 const KEEP_EVENTS = 120;
 
+const roster = (s: Snapshot) => s.players.map((p) => p.id).sort().join();
+
 export class Hub {
   private clients = new Set<(m: Message) => void>();
   private snapshot: Snapshot | null = null;
@@ -49,7 +51,7 @@ export class Hub {
       const now = Date.now();
       this.checkedAt = now;
       const prev = this.snapshot;
-      if (!prev || prev.eventId !== next.eventId || prev.source !== next.source) {
+      if (!prev || prev.eventId !== next.eventId || roster(prev) !== roster(next)) {
         this.snapshot = next; this.seq++; this.lastChange = now;
         this.broadcast(this.full(next));
       } else {
