@@ -56,3 +56,14 @@ export function seasonFrom(url: string | undefined): Season | null {
 let override: ((season: Season) => Source) | null = null;
 export const setSourceFactory = (f: typeof override) => { override = f; };
 export const makeSource = (season: Season): Source => (override ?? upstream)(season);
+
+export async function checkFeeds(season: Season) {
+  const feeds = [...espnUrls(season).map((url) => ({ url, parse: parseEspn })), { url: mastersUrl(season), parse: parseMasters }];
+  return Promise.all(feeds.map(async ({ url, parse }) => {
+    const t = Date.now();
+    try {
+      const snap = parse(await getJson(url), season);
+      return { url, ms: Date.now() - t, ok: !!snap, ...(snap ? { phase: snap.phase, players: snap.players.length, holes: progress(snap) } : { problem: "Answered, but without this tournament" }) };
+    } catch (e) { return { url, ms: Date.now() - t, ok: false, problem: e instanceof Error ? e.message : "Failed" }; }
+  }));
+}

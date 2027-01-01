@@ -64,8 +64,8 @@ export function useReplay(year: number, enabled: boolean): Replay {
   const last = useRef<Snapshot | null>(null);
   useEffect(() => {
     if (!enabled) return;
-    fetch(`/api/snapshot?season=${year}`).then((r) => { if (!r.ok) throw 0; return r.json(); })
-      .then((m: Message) => { if (m.type === "snapshot") setFull(m.snapshot); }).catch(() => setError(true));
+    const get = (url: string) => fetch(url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+    get(`/api/snapshot?season=${year}`).then((m: Message) => { if (m.type === "snapshot") setFull(m.snapshot); }).catch(() => setError(true));
   }, [year, enabled]);
   useEffect(() => {
     if (!playing) return;
