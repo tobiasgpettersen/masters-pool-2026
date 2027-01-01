@@ -9,7 +9,7 @@ export function Slat({ value, tone }: { value: string; tone?: "under" | "over" |
   const was = useRef(value);
   const [n, setN] = useState(0);
   useEffect(() => { if (was.current !== value) { was.current = value; setN((x) => x + 1); } }, [value]);
-  return <span key={n} className={`slat ${n ? "flip" : ""} ${tone ?? ""}`}>{value}</span>;
+  return <span key={n} className={`slat ${n ? "flip" : ""} ${tone ?? (value.startsWith("\u2212") ? "neg" : "")}`}>{value}</span>;
 }
 export const tone = (n: number): "under" | "over" => (n < 0 ? "under" : "over");
 

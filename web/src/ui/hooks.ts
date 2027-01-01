@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { HOLE_PARS } from "../shared/course";
 import { rewind } from "../shared/engine";
+import { daylight } from "../shared/light";
+import type { History } from "../shared/fun";
 import { clockHoles, DAY_MINUTES } from "../shared/replay";
 import { diff } from "../shared/diff";
 import type { SimResult } from "../shared/simulate";
@@ -53,7 +55,9 @@ export function useFollowing(year: number, data: SeasonData | null) {
 
 export interface Replay { minute: number; playing: boolean; speed: number; snapshot: Snapshot | null; events: HoleEvent[]; error: boolean; seek(m: number): void; setPlaying(p: boolean): void; setSpeed(s: number): void }
 export const REPLAY_END = DAY_MINUTES * 4;
+const HOLE_MINUTES = 14;
 
+/** Replayed events carry no time (at: 0), since the real one is not known. */
 export function useReplay(year: number, enabled: boolean): Replay {
   const [full, setFull] = useState<Snapshot | null>(null);
   const [error, setError] = useState(false);
@@ -74,10 +78,14 @@ export function useReplay(year: number, enabled: boolean): Replay {
   }, [playing, speed]);
   const snapshot = useMemo(() => (full ? (minute >= REPLAY_END ? full : rewind(full, HOLE_PARS, clockHoles(full, minute))) : null), [full, minute]);
   useEffect(() => {
-    if (snapshot && last.current && playing) { const e = diff(last.current, snapshot, Date.now()).events; if (e.length) setEvents((w) => [...w, ...e].slice(-200)); }
+    if (snapshot && last.current && playing) { const e = diff(last.current, snapshot, 0).events; if (e.length) setEvents((w) => [...w, ...e].slice(-200)); }
     last.current = snapshot;
   }, [snapshot, playing]);
-  return { minute, playing, speed, snapshot, events, error, setPlaying, setSpeed, seek: (m) => { setEvents([]); setMinute(m); } };
+  return { minute, playing, speed, snapshot, events, error, setPlaying, setSpeed, seek: (m) => {
+    // Jumping somewhere shows the holes that had just finished there.
+    const there = full && m > 0 && m < REPLAY_END ? diff(rewind(full, HOLE_PARS, clockHoles(full, Math.max(0, m - HOLE_MINUTES))), rewind(full, HOLE_PARS, clockHoles(full, m)), 0).events : [];
+    last.current = null; setEvents(there); setMinute(m);
+  } };
 }
 
 export function useMedia(q: string): boolean {
@@ -89,4 +97,41 @@ export function useNow(ms: number): number {
   const [n, set] = useState(Date.now);
   useEffect(() => { const t = setInterval(() => set(Date.now()), ms); return () => clearInterval(t); }, [ms]);
   return n;
+}
+
+/** Leaders and ranks hole by hole, from a background thread. Null until the first answer. */
+export function useHistory(snap: Snapshot, data: SeasonData, ids: string[], enabled: boolean): History | null {
+  const [result, setResult] = useState<History | null>(null);
+  const state = useRef<{ w: Worker | null; busy: boolean; next: object | null; id: number }>({ w: null, busy: false, next: null, id: 0 });
+  const key = ids.join();
+  useEffect(() => {
+    if (!enabled) return;
+    const s = state.current;
+    const w = (s.w = new Worker(new URL("./story.worker.ts", import.meta.url), { type: "module" }));
+    w.onmessage = (e) => {
+      s.busy = false;
+      if (e.data.id === s.id) setResult(e.data.result);
+      if (s.next) { s.busy = true; w.postMessage(s.next); s.next = null; }
+    };
+    return () => { w.terminate(); s.w = null; s.busy = false; s.next = null; };
+  }, [enabled]);
+  useEffect(() => {
+    const s = state.current;
+    if (!enabled || !s.w) return;
+    const job = { id: ++s.id, snap, entries: data.entries, ids: key ? key.split(",") : [] };
+    if (s.busy) s.next = job; else { s.busy = true; s.w.postMessage(job); }
+  }, [snap, data, key, enabled]);
+  return result;
+}
+
+/** Tints the page with the light at Augusta. Dark mode keeps its own page color. */
+export function useDaylight(hour: number) {
+  const dark = useMedia("(prefers-color-scheme: dark)");
+  const { page, sky } = daylight(hour);
+  useEffect(() => {
+    const s = document.documentElement.style;
+    s.setProperty("--sky", sky);
+    if (dark) s.removeProperty("--page"); else s.setProperty("--page", page);
+    return () => { s.removeProperty("--sky"); s.removeProperty("--page"); };
+  }, [page, sky, dark]);
 }

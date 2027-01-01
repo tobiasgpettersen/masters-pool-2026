@@ -9,16 +9,17 @@ import { eventPoints, golferStatus, holeLabel, money, par, percent, place, plura
 import { Race } from "./Race";
 import { RootFor } from "./Sheets";
 import { Slat, tone } from "./parts";
+import jacket from "./art/jacket.svg";
 
-const Row = memo(function Row({ id, rank, name, points, payout, moved, mine, left, chance, onEntry }: {
-  id: string; rank: string; name: string; points: number; payout: number; moved: number; mine: boolean; left: number; chance: number | null; onEntry: (id: string) => void;
+const Row = memo(function Row({ id, rank, name, points, payout, moved, mine, picks, chance, onEntry }: {
+  id: string; rank: string; name: string; points: number; payout: number; moved: number; mine: boolean; /** "surname|points|on, out or blank" for each golfer, as text so unchanged rows are not redrawn. */ picks: string; chance: number | null; onEntry: (id: string) => void;
 }) {
   return (
     <li className={mine ? "row mine" : "row"}>
       <button onClick={() => onEntry(id)}>
         <span className="rank">{rank}</span>
         <span className={`moved ${moved > 0 ? "up" : moved < 0 ? "down" : ""}`}>{moved !== 0 && <><span aria-hidden>{moved > 0 ? "▲" : "▼"}</span>{Math.abs(moved)}<span className="sr"> places {moved > 0 ? "up" : "down"} this round</span></>}</span>
-        <span className="who">{name}{left > 0 && <small>{left} on course</small>}</span>
+        <span className="who"><b>{rank === "1" && <img src={jacket} alt="Wearing the jacket" />}{name}</b><span className="tiles">{picks.split(";").map((p, i) => { const [n, pts, state] = p.split("|"); return <i key={i} className={state}><span>{n} </span>{pts}</i>; })}</span></span>
         <span className="chance">{chance !== null && percent(chance)}</span>
         <span className="pay">{payout > 0 ? money(payout) : ""}</span>
         <span className="pts"><Slat value={signed(points)} /></span>
@@ -29,7 +30,7 @@ const Row = memo(function Row({ id, rank, name, points, payout, moved, mine, lef
 
 const rowProps = (e: ScoredEntry, model: Model, odds: SimResult | null, mine: Set<string>) => ({
   id: e.entry.id, rank: place(e.rank, e.tied), name: e.entry.name, points: e.points, payout: e.payout, moved: model.moved.get(e.entry.id) ?? 0,
-  mine: mine.has(e.entry.id), left: e.picks.filter((p) => p.golfer?.onCourse).length, chance: !model.field.complete && odds ? odds.odds[e.entry.id]?.money ?? null : null,
+  mine: mine.has(e.entry.id), picks: e.picks.map((p) => `${surname(p.name)}|${signed(p.total)}|${p.golfer?.onCourse ? "on" : p.golfer?.active ? "" : "out"}`).join(";"), chance: !model.field.complete && odds ? odds.odds[e.entry.id]?.money ?? null : null,
 });
 
 const Head = ({ chance }: { chance: boolean }) => <div className="row head" aria-hidden><span className="rank">Rank</span><span className="moved" /><span className="who">Entry</span><span className="chance">{chance && "To cash"}</span><span className="pay">Prize</span><span className="pts">Points</span></div>;
@@ -88,7 +89,7 @@ export function GolfersView({ model, data, onGolfer }: { model: Model; data: Sea
         <tbody>{rows.map(({ g, points, picked, sal }) => <tr key={g.player.id} className={g.active ? "" : "out"} onClick={() => onGolfer(g.key)}>
           <td>{g.position ? place(g.position, g.tied) : g.outReason}</td><th scope="row" className="l"><button>{g.player.name}</button></th>
           <td><Slat value={par(g.total)} tone={tone(g.total)} /></td><td>{r > 0 && g.active && g.player.thru[r - 1] > 0 && <span className={tone(g.player.toPar[r - 1])}>{par(g.player.toPar[r - 1])}</span>}</td>
-          <td className="l quiet">{golferStatus(g, r)}</td><td>{signed(points)}</td><td>{picked}</td><td>{sal || "Bonus"}</td></tr>)}</tbody></table></div>
+          <td className="l quiet">{golferStatus(g, r)}</td><td><Slat value={signed(points)} /></td><td>{picked}</td><td>{sal || "Bonus"}</td></tr>)}</tbody></table></div>
     </section>
   );
 }
