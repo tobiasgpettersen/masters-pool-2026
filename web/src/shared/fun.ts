@@ -36,6 +36,15 @@ export function roar(event: HoleEvent, owners: number, entries: number): Roar {
   return { event, under, owners, word, loud: event.strokes === 1 ? 1 : Math.min(1, share / 0.35), points: under * MULTIPLIERS[event.round - 1] };
 }
 
+/** What a hole did to someone with this golfer as their bonus pick, whose points for a round never go below zero. */
+export function bonusSwing(card: string, e: HoleEvent): number {
+  const first = strokesAt(card, 0) === null && strokesAt(card, 9) !== null ? 9 : 0; // 10th-tee start
+  let before = 0;
+  for (let i = first; i !== e.hole - 1; i = (i + 1) % 18) { const s = strokesAt(card, i); if (s !== null) before += HOLE_PARS[i] - s; }
+  const after = before + HOLE_PARS[e.hole - 1] - e.strokes;
+  return (Math.max(0, after) - Math.max(0, before)) * MULTIPLIERS[e.round - 1];
+}
+
 /** Best entries of one round, on holes alone (no finishing or leader bonuses). Ties share the vase. */
 export function crystal(pool: ScoredEntry[], round: number): { points: number; winners: ScoredEntry[] } {
   const day = (e: ScoredEntry) => e.picks.reduce((t, p) => t + p.rounds[round - 1], 0);

@@ -7,8 +7,8 @@ import jacket from "./art/jacket.svg";
 
 const NOBODY = new Map<string, boolean>();
 /** A full-screen view for a TV: nothing to tap, and it keeps the screen awake. */
-export function Tv({ title, model, events, life, bar }: { title: string; model: Model; events: HoleEvent[]; life: number; bar: ReactNode }) {
-  const { fresh, top } = useRoars(model, events, NOBODY, life);
+export function Tv({ title, model, events, ringing, bar }: { title: string; model: Model; events: HoleEvent[]; ringing: HoleEvent[] | null; bar: ReactNode }) {
+  const { fresh, top } = useRoars(model, events, NOBODY, ringing);
   const walkers = useMemo(() => leaderWalkers(model, fresh, 6), [model, fresh]);
   useEffect(() => {
     let lock: { release(): Promise<void> } | undefined, gone = false;

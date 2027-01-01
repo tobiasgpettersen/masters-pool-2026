@@ -68,7 +68,7 @@ type Tab = (typeof TABS)[number];
 const PARAMS = new URLSearchParams(location.search);
 const tvLink = () => { const p = new URLSearchParams(location.search); p.set("tv", "1"); return `?${p}`; };
 
-function Pool({ season, data, snap, events, bar, hour, life }: { season: Season; data: SeasonData; snap: Snapshot; events: HoleEvent[]; bar: React.ReactNode; /** Hour of the day at Augusta. */ hour: number; /** How long a roar rings, in ms. */ life: number }) {
+function Pool({ season, data, snap, events, bar, hour, ringing }: { season: Season; data: SeasonData; snap: Snapshot; events: HoleEvent[]; bar: React.ReactNode; /** Hour of the day at Augusta. */ hour: number; /** Scores a replay is cheering right now. Null when live. */ ringing: HoleEvent[] | null }) {
   const wide = useMedia("(min-width: 1080px)"), boardWide = useMedia("(min-width: 760px)");
   const [tab, setTab] = useState<Tab>("Course");
   const [entry, setEntry] = useState<string | null>(null);
@@ -90,7 +90,7 @@ function Pool({ season, data, snap, events, bar, hour, life }: { season: Season;
   const tell = (kind: "recap" | "bouquet", id: string) => { setEntry(null); setStory({ kind, id }); };
   const f = model.field, done = roundsDone(f);
   const duel = useMemo(() => (f.round === 4 && me ? pairings(snap, f, model.pool, data.entries)?.find((d) => d.a === me || d.b === me) : undefined), [model, me]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (PARAMS.has("tv")) return <Tv title={`Masters Pool ${season.year}`} model={model} events={events} life={life} bar={bar} />;
+  if (PARAMS.has("tv")) return <Tv title={`Masters Pool ${season.year}`} model={model} events={events} ringing={ringing} bar={bar} />;
   const stage = f.complete ? "Final" : f.playoff ? "Playoff" : !f.round ? "Before round 1" : snap.phase === "suspended" ? `Round ${f.round}, play suspended` : f.roundComplete ? `Round ${f.round} complete` : `Round ${f.round}`;
   const shown = entry ? model.byId.get(entry) : undefined, told = story ? model.byId.get(story.id) : undefined;
   const feed = <FeedView model={model} events={events} following={ids} onGolfer={openGolfer} />;
@@ -107,7 +107,7 @@ function Pool({ season, data, snap, events, bar, hour, life }: { season: Season;
       <nav aria-label="Sections">{TABS.map((t) => <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => { setTab(t); scrollTo(0, 0); }}>{t}</button>)}</nav>
       <div className="cols">
         <main>
-          {tab === "Course" && <CourseView model={model} me={me} events={events} life={life} wide={boardWide} onGolfer={openGolfer} extras={extras} />}
+          {tab === "Course" && <CourseView model={model} me={me} events={events} ringing={ringing} wide={boardWide} onGolfer={openGolfer} extras={extras} />}
           {(tab === "Pool" || tab === "Golfers") && <Board model={model} wide={boardWide} onGolfer={openGolfer} />}
           {tab === "Course" && !wide && feed}
           {tab === "Pool" && <PoolView model={model} data={data} odds={odds} following={ids} onEntry={openEntry} />}
@@ -134,14 +134,14 @@ function LiveSeason({ season, data }: { season: Season; data: SeasonData }) {
   const live = useLive(season.year, true);
   const now = useNow(60_000);
   if (!live.snapshot) return <Wait text={live.link === "offline" ? "The scoring feed is not answering. This page keeps trying, so leave it open." : "Connecting to live scoring."} />;
-  return <Pool season={season} data={data} snap={live.snapshot} events={live.events} bar={<Freshness link={live.link} checkedAt={live.checkedAt} />} hour={easternHour(now)} life={15_000} />;
+  return <Pool season={season} data={data} snap={live.snapshot} events={live.events} bar={<Freshness link={live.link} checkedAt={live.checkedAt} />} hour={easternHour(now)} ringing={null} />;
 }
 function ReplaySeason({ season, data }: { season: Season; data: SeasonData }) {
   const r = useReplay(season.year, true);
   if (!r.snapshot) return <Wait text={r.error ? `The ${season.year} scores could not be loaded. Reload to try again.` : `Loading the ${season.year} scores.`} />;
   // The replay clock starts at 7:40 each morning. Once the week is over, show it in full daylight.
   const hour = r.minute >= REPLAY_END ? 12 : 7 + 40 / 60 + (r.minute % DAY_MINUTES) / 60;
-  return <Pool season={season} data={data} snap={r.snapshot} events={r.events} bar={<ReplayBar r={r} />} hour={hour} life={r.playing ? 4_000 : Infinity} />;
+  return <Pool season={season} data={data} snap={r.snapshot} events={r.events} bar={<ReplayBar r={r} />} hour={hour} ringing={r.ringing} />;
 }
 
 function App() {

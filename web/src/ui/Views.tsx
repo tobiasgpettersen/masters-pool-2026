@@ -1,5 +1,6 @@
 import { memo, useMemo, useState } from "react";
 import { HOLE_PARS } from "../shared/course";
+import { bonusSwing } from "../shared/fun";
 import { nameKey } from "../shared/names";
 import { PAID_PLACES, PAYOUTS, SALARY_CAP } from "../shared/seasons";
 import type { SimResult } from "../shared/simulate";
@@ -117,7 +118,7 @@ export function FeedView({ model, events, following, onGolfer }: { model: Model;
       {list.length === 0 ? <p className="hint">{only ? "None of your golfers have finished a hole yet. New scores land here on their own." : "Birdies and bogeys land here as they are posted. Pars are left out."}</p> :
         <ol aria-live="off">{list.map(({ e, g, owners, yours }) => {
           const w = scoreWord(e.strokes, e.hole), p = eventPoints(e);
-          const hit = p < 0 ? owners.filter((o) => !o.bonus).length : owners.length;
+          const bonus = bonusSwing(g.player.holes[e.round - 1], e) !== 0, hit = owners.filter((o) => bonus || !o.bonus).length;
           return <li key={`${e.playerId}-${e.round}-${e.hole}`} className={`${w.tone} ${yours.length ? "mine" : ""}`}><button onClick={() => onGolfer(g.key)}>
             <span className="what"><strong>{g.player.name}</strong> {w.verb} {holeLabel(e.hole)}.</span>
             <span className={`score ${tone(g.total)}`}>{par(g.total)}</span>

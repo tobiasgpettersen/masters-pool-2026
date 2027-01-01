@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from "react";
-import { HOLE_NAMES, HOLE_PARS } from "../shared/course";
-import { holeNow, inAmenCorner, roar, type Roar } from "../shared/fun";
+import { HOLE_NAMES } from "../shared/course";
+import { bonusSwing, holeNow, inAmenCorner, roar, type Roar } from "../shared/fun";
 import { nameKey } from "../shared/names";
 import type { ScoredEntry } from "../shared/engine";
 import type { HoleEvent, SeasonData } from "../shared/types";
@@ -16,8 +16,10 @@ export const standing = (e: ScoredEntry) => (e.tied ? "T" : "") + ordinal(e.rank
 const eventKey = (e: HoleEvent) => `${e.playerId}-${e.round}-${e.hole}-${e.strokes}`;
 
 export interface Heard extends Roar { name: string; gkey: string; mine: boolean; key: string }
-/** Turns scores into roars. `own` maps your golfers to whether they are the bonus pick. `fresh` are still ringing around the course; `top` is the one to put in words. */
-export function useRoars(model: Model, events: HoleEvent[], own: Map<string, boolean>, life: number): { fresh: Heard[]; top: Heard | null } {
+/** How long a roar rings while watching live, in ms. */
+const RING = 15_000;
+/** Turns scores into roars. `ringing` is the replay's own list of recent scores, or null when live. `own` maps your golfers to whether they are the bonus pick. `fresh` are still ringing around the course; `top` is the one to put in words. */
+export function useRoars(model: Model, events: HoleEvent[], own: Map<string, boolean>, ringing: HoleEvent[] | null): { fresh: Heard[]; top: Heard | null } {
   const now = useNow(1000);
   const arrived = useRef(new Map<string, number>()), opened = useRef(false);
   const heard = useMemo(() => {
@@ -25,9 +27,9 @@ export function useRoars(model: Model, events: HoleEvent[], own: Map<string, boo
     return events.flatMap((e): Heard[] => {
       const g = golfer.get(e.playerId);
       if (!g) return [];
-      const lost = e.strokes > HOLE_PARS[e.hole - 1]; // a bonus pick never costs points
-      const r = roar(e, (model.owners.get(g.key) ?? []).filter((o) => !lost || !o.bonus).length, model.pool.length);
-      return r.under === 0 || (!r.owners && e.strokes !== 1) ? [] : [{ ...r, name: g.player.name, gkey: g.key, mine: lost ? own.get(g.key) === false : own.has(g.key), key: eventKey(e) }];
+      const bonus = bonusSwing(g.player.holes[e.round - 1], e) !== 0;
+      const r = roar(e, (model.owners.get(g.key) ?? []).filter((o) => bonus || !o.bonus).length, model.pool.length);
+      return r.under === 0 || (!r.owners && e.strokes !== 1) ? [] : [{ ...r, name: g.player.name, gkey: g.key, mine: own.has(g.key) && (bonus || !own.get(g.key)), key: eventKey(e) }];
     });
   }, [model, events, own]);
   // Time by when this screen first saw the score, since phone clocks differ from the server's.
@@ -36,7 +38,7 @@ export function useRoars(model: Model, events: HoleEvent[], own: Map<string, boo
   const first = !opened.current;
   opened.current = true;
   for (const h of heard) if (!arrived.current.has(h.key)) arrived.current.set(h.key, first ? Math.min(Date.now(), h.event.at) : Date.now());
-  const fresh = heard.filter((h) => now - arrived.current.get(h.key)! < life);
+  const fresh = heard.filter((h) => (ringing ? ringing.includes(h.event) : now - arrived.current.get(h.key)! < RING));
   const weight = (h: Heard) => (h.mine && h.under > 0 ? 10 : h.under > 0 && h.loud >= 0.34 ? 5 : h.mine ? 3 : h.under > 0 ? 1 : 0) + h.loud;
   const top = fresh.length ? fresh.reduce((a, b) => (weight(b) > weight(a) ? b : a)) : heard.filter((h) => h.under > 0 || h.mine).at(-1) ?? null;
   return { fresh, top };
@@ -114,9 +116,9 @@ export function Hero({ model, data, me, group, onPick, toggle, onEntry }: { mode
   );
 }
 
-export function CourseView({ model, me, events, life, wide, onGolfer, extras }: { model: Model; me: ScoredEntry | undefined; events: HoleEvent[]; life: number; wide: boolean; onGolfer: (k: string) => void; extras: ReactNode }) {
+export function CourseView({ model, me, events, ringing, wide, onGolfer, extras }: { model: Model; me: ScoredEntry | undefined; events: HoleEvent[]; ringing: HoleEvent[] | null; wide: boolean; onGolfer: (k: string) => void; extras: ReactNode }) {
   const own = useMemo(() => new Map((me?.picks ?? []).map((p) => [nameKey(p.name), p.bonus])), [me]);
-  const { fresh, top } = useRoars(model, events, own, life);
+  const { fresh, top } = useRoars(model, events, own, ringing);
   const walkers = me ? walkersFor(model, [...own.keys()], fresh) : leaderWalkers(model, fresh, 5);
   const amen = walkers.filter((w) => inAmenCorner(w.hole)).map((w) => surname(w.name));
   const f = model.field;

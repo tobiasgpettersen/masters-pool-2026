@@ -53,7 +53,7 @@ export function useFollowing(year: number, data: SeasonData | null) {
   return { ids, toggle };
 }
 
-export interface Replay { minute: number; playing: boolean; speed: number; snapshot: Snapshot | null; events: HoleEvent[]; error: boolean; seek(m: number): void; setPlaying(p: boolean): void; setSpeed(s: number): void }
+export interface Replay { minute: number; playing: boolean; speed: number; snapshot: Snapshot | null; events: HoleEvent[]; /** Scores still being cheered. Pausing holds them. */ ringing: HoleEvent[]; error: boolean; seek(m: number): void; setPlaying(p: boolean): void; setSpeed(s: number): void }
 export const REPLAY_END = DAY_MINUTES * 4;
 const HOLE_MINUTES = 14;
 
@@ -64,7 +64,7 @@ export function useReplay(year: number, enabled: boolean): Replay {
   const [minute, setMinute] = useState(REPLAY_END);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(4);
-  const [events, setEvents] = useState<HoleEvent[]>([]);
+  const [log, setLog] = useState<{ e: HoleEvent; at: number }[]>([]); // at: the replay minute it was shown
   const last = useRef<Snapshot | null>(null);
   useEffect(() => {
     if (!enabled) return;
@@ -78,13 +78,16 @@ export function useReplay(year: number, enabled: boolean): Replay {
   }, [playing, speed]);
   const snapshot = useMemo(() => (full ? (minute >= REPLAY_END ? full : rewind(full, HOLE_PARS, clockHoles(full, minute))) : null), [full, minute]);
   useEffect(() => {
-    if (snapshot && last.current && playing) { const e = diff(last.current, snapshot, 0).events; if (e.length) setEvents((w) => [...w, ...e].slice(-200)); }
+    if (snapshot && last.current && playing) { const e = diff(last.current, snapshot, 0).events; if (e.length) setLog((w) => [...w, ...e.map((x) => ({ e: x, at: minute }))].slice(-200)); }
     last.current = snapshot;
-  }, [snapshot, playing]);
-  return { minute, playing, speed, snapshot, events, error, setPlaying, setSpeed, seek: (m) => {
+  }, [snapshot, playing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const events = useMemo(() => log.map((x) => x.e), [log]);
+  // About four seconds of playback, measured on the replay's clock so a pause freezes it.
+  const ringing = useMemo(() => (minute >= REPLAY_END ? [] : log.filter((x) => minute - x.at < speed * 4).map((x) => x.e)), [log, minute, speed]);
+  return { minute, playing, speed, snapshot, events, ringing, error, setPlaying, setSpeed, seek: (m) => {
     // Jumping somewhere shows the holes that had just finished there.
     const there = full && m > 0 && m < REPLAY_END ? diff(rewind(full, HOLE_PARS, clockHoles(full, Math.max(0, m - HOLE_MINUTES))), rewind(full, HOLE_PARS, clockHoles(full, m)), 0).events : [];
-    last.current = null; setEvents(there); setMinute(m);
+    last.current = null; setLog(there.map((e) => ({ e, at: m }))); setMinute(m);
   } };
 }
 

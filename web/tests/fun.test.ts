@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import data from "../src/data/2026.json";
 import { HOLE_PARS } from "../src/shared/course";
 import { rewind, scoreField, scorePool, type GolferState } from "../src/shared/engine";
-import { blooms, crystal, history, holeNow, pairings, recap, reigns, roar, roundsDone } from "../src/shared/fun";
+import { blooms, bonusSwing, crystal, history, holeNow, pairings, recap, reigns, roar, roundsDone } from "../src/shared/fun";
 import { daylight, easternHour } from "../src/shared/light";
 import { clockHoles } from "../src/shared/replay";
 import { fakeTournament } from "../src/server/mock";
@@ -22,6 +22,15 @@ it("sizes a roar by the share of the pool it helps", () => {
   expect(roar(score(2, 3, 4), 40, 500)).toMatchObject({ word: "Roar", points: 8 });
   expect(roar(score(12, 1), 0, 500)).toMatchObject({ word: "ROAR", loud: 1 });
   expect(roar(score(1, 5), 200, 500).word).toBe("Groan");
+});
+it("counts a bonus pick only when its round total moves, never below zero", () => {
+  const card = "3446.............."; // birdie, birdie, par, triple bogey on pars 4 5 4 3
+  expect(bonusSwing(card, score(1, 3))).toBe(1);
+  expect(bonusSwing(card, score(2, 4, 2))).toBe(2);
+  expect(bonusSwing(card, score(4, 6))).toBe(-2);
+  expect(bonusSwing("5.................", score(1, 5))).toBe(0);
+  expect(bonusSwing("54................", score(2, 4))).toBe(0);
+  expect(bonusSwing("3........344444444", score(1, 3))).toBe(1);
 });
 it("finds the hole being played, from either tee", () => {
   const g = (card: string, thru: number) => ({ onCourse: true, player: { holes: [card, "", "", ""], thru: [thru, 0, 0, 0] } }) as unknown as GolferState;
